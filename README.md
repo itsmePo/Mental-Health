@@ -7,7 +7,7 @@
 
 SafeMind nació como mi primer gran proyecto de JavaScript y React: una aplicación para registrar crisis de salud mental y tener a mano los contactos de emergencia.
 
-Ahora estamos preparando una versión 2.0 completamente nueva. Queremos convertir aquella idea en un espacio personal de bienestar emocional, accesible, flexible y adaptable a las necesidades de cada persona.
+Ahora comienzo, como iniciativa personal de Po (itsmePo), una versión 2.0 completamente nueva. Queremos convertir aquella idea en un espacio personal de bienestar emocional, accesible, flexible y adaptable a las necesidades de cada persona.
 
 La filosofía es sencilla: **la aplicación se adapta a ti, no al revés**.
 
@@ -46,7 +46,9 @@ El objetivo inicial es ofrecer una PWA gratuita, autónoma e instalable desde Gi
 
 El código de la primera versión se conserva como legado del proyecto y como recuerdo de dónde empezó todo.
 
-## 💙 Agradecimientos — versión original (1.0)
+## 💙 Agradecimientos — exclusivamente versión 1.0
+
+Estos agradecimientos pertenecen únicamente al desarrollo de la primera versión, realizado durante el bootcamp. La versión 2.0 es un nuevo proyecto personal de Po (itsmePo), independiente de las colaboraciones de la versión original.
 
 Quiero expresar mi más sincero agradecimiento a todas las personas que han hecho posible este proyecto:
 
