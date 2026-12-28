@@ -21,16 +21,17 @@ export default defineConfig({
       const cache = 'safemind-v2-' + version.digest('hex').slice(0, 16);
       const urls = files.map(p => './' + p.slice(root.length + 1));
       writeFileSync(join(root, 'sw.js'), `
-const CACHE = ${JSON.stringify(cache)};
+const PREFIX = 'safemind-v2:' + self.registration.scope + ':';
+const CACHE = PREFIX + ${JSON.stringify(cache)};
 const ASSETS = ${JSON.stringify(urls)};
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS))));
-self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('safemind-v2-') && key !== CACHE).map(key => caches.delete(key))))));
+self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== CACHE).map(key => caches.delete(key))))));
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
   event.respondWith(caches.open(CACHE).then(async cache => {
     if (event.request.mode === 'navigate') return (await cache.match('./index.html')) || fetch(event.request);
-    return (await cache.match(event.request)) || fetch(event.request);
+    return (await cache.match(event.request, {ignoreVary: true})) || fetch(event.request);
   }));
 });`);
     }
