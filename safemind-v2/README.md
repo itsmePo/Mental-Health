@@ -1,6 +1,6 @@
-# SafeMind 2.0 — núcleo offline (0.1.0, desarrollo)
+# SafeMind 2.0 — núcleo offline en desarrollo
 
-Primer hito técnico. Nombre y apariencia provisionales. La versión 1.0 se mantiene en sus directorios originales; esta aplicación no conecta con su API ni con MongoDB.
+Segundo hito técnico. Nombre y apariencia provisionales. La versión 1.0 permanece en sus directorios originales; esta aplicación no conecta con su API ni con MongoDB.
 
 ## Arranque
 ```sh
@@ -10,12 +10,12 @@ npm run build
 npm run preview
 ```
 
-La instalación offline requiere HTTPS o localhost. La primera visita debe terminar de descargar los recursos. Para verificarla: `npx playwright install chromium --with-deps`, `npm run test:e2e`. El test incluye modo avión, registro, bloqueo, recuperación y copia. La carpeta `dist` es el único artefacto publicable en Pages.
+La instalación offline requiere HTTPS o localhost. La primera visita debe terminar de descargar los recursos. Para verificar: `npx playwright install chromium --with-deps`, `npm run test:e2e`. La carpeta `dist` es el único artefacto publicable en Pages.
 
 ## Arquitectura
 
 - React, TypeScript estricto y Vite; sin dependencias de red en ejecución.
-- Zod valida registros, preferencias y copias.
+- Zod valida registros, preferencias y copias. Los campos nuevos del segundo hito son opcionales: los registros y copias del primer hito siguen siendo compatibles.
 - IndexedDB/Dexie guarda un sobre cifrado (no registros en texto plano).
 - PBKDF2 SHA-256, 600 000 iteraciones, sal aleatoria, AES-256-GCM con IV aleatorio y metadatos autenticados. Clave no exportable en memoria mientras se usa la aplicación. Bloqueo manual y tras 15 minutos de inactividad.
 - Escrituras transaccionales con comparación de revisión y sobre anterior; conflicto explícito en vez de pérdida de datos entre pestañas.
@@ -25,11 +25,30 @@ La instalación offline requiere HTTPS o localhost. La primera visita debe termi
 
 ## Alcance actual
 
-Registro, edición y eliminación de emociones, crisis, diario, ciclo menstrual (sin predicciones), descanso y hábitos; contactos de confianza y plan personal; historial y resumen de recuentos; selección básica de módulos; cuatro temas de prueba, botón permanente de apoyo y preferencias de companion nominales, todavía sin personajes ni animaciones.
+### Registros y seguimiento
+- CRUD de emociones, crisis, diario, ciclo menstrual (registros de flujo; sin predicciones), descanso y hábitos.
+- Etiquetas, síntomas, desencadenantes y estrategias opcionales.
+- Calendario mensual, semanal y diario, filtros de módulos visibles y acceso a edición.
+- Cronómetro de crisis opcional: inicio persistente cifrado, tiempo transcurrido calculado a partir del instante de inicio, finalización explícita o descarte confirmado. Visualización del tiempo voluntaria. Duración máxima registrable de siete días; si el reloj del dispositivo cambia, la estimación puede variar.
+- Resumen descriptivo por intervalo, comparación con el periodo anterior de igual duración y medias únicamente de valores consignados. Sin diagnósticos, rachas ni inferencias causales.
+- Contactos de confianza y plan personal accesibles desde el botón permanente de apoyo.
+
+### Privacidad y exportación
+- Borrado individual, vaciado por módulo (sin afectar a los demás) y borrado completo con confirmaciones.
+- Ocultar módulos no borra los datos. Historial y calendario muestran módulos visibles; el exportador permite seleccionar explícitamente los módulos.
+- Informes CSV UTF-8 y PDF reales, generados localmente. Selección de intervalo, módulos y detalles; notas privadas excluidas por defecto. Los CSV neutralizan fórmulas de hoja de cálculo. Los PDF usan una fuente local DejaVu Sans (licencia incluida), con cobertura principalmente latina, griega y cirílica; para conservar todo el texto Unicode utilizar CSV.
+- Los informes son archivos no cifrados: aviso y consentimiento explícito antes de exportar. No incluyen contactos ni el plan personal. Las copias cifradas siguen siendo el mecanismo para respaldar el espacio completo.
+
+### Interfaz provisional
+Selección básica de módulos, cuatro temas de prueba, botón permanente de apoyo y preferencias de companion nominales, todavía sin personajes ni animaciones.
+
+## Verificación
+
+Las pruebas de modelo, registros, cifrado, cálculo y reportes deben superar el mínimo del 90 % de cobertura de líneas, ramas, declaraciones y funciones del núcleo. Playwright prueba en modo avión: seis módulos, contactos, calendario, cronómetro recuperable, edición, estadísticas, descargas PDF/CSV, borrados, bloqueo y copia/restauración. Las pruebas utilizan datos sintéticos, nunca datos de usuarios.
 
 ## Limitaciones y fases pendientes
 
-Esta es una **base técnica en desarrollo**, no un producto clínico ni una versión pública final. Pendientes: accesibilidad con usuarios y dispositivos reales, revisión independiente de seguridad y privacidad, calendario completo, cronómetro, ejercicios de calma, estadísticas detalladas, informes y exportaciones selectivas, borrado controlado de datos y recuperación/cambios de frase de acceso; personalización visual completa y companions originales.
+Esta es una **base técnica en desarrollo**, no un producto clínico ni una versión pública final. Pendientes: accesibilidad con usuarios y dispositivos reales, revisión independiente de seguridad y privacidad, herramientas de calma, información de apoyo por país, seguimiento menstrual por ciclos y más vistas de evolución, cambio seguro de frase de acceso; personalización visual completa y companions originales.
 
 Los datos locales pueden perderse si el navegador elimina el almacenamiento; guardar copias cifradas fuera del navegador. La frase de acceso perdida no es recuperable. El cifrado no protege frente a código malicioso ejecutado en el mismo origen, un dispositivo comprometido o una aplicación abierta. Para datos reales, usar un origen dedicado y evitar otras apps no confiables en ese mismo origen; el alojamiento de demostración no implica una auditoría de seguridad. Las llamadas/enlaces a terceros requieren conectividad cuando corresponda.
 

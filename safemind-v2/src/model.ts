@@ -10,10 +10,11 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => {
   const parsed = new Date(v + 'T00:00:00Z');
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === v;
 }, 'Fecha inválida');
-const common = { id:z.string().uuid(), date, title:short, notes:text, createdAt:z.string().datetime() };
+const labels = z.array(short).max(20).optional();
+const common = { id:z.string().uuid(), date, title:short, notes:text, createdAt:z.string().datetime(), tags:labels, symptoms:labels, triggers:labels, strategies:labels };
 export const entrySchema = z.discriminatedUnion('kind', [
   z.object({...common, kind:z.literal('mood'), rating:z.number().int().min(1).max(5).optional()}),
-  z.object({...common, kind:z.literal('crisis'), intensity:z.number().int().min(1).max(10).optional(), duration:z.number().int().min(0).max(10080).optional()}),
+  z.object({...common, kind:z.literal('crisis'), intensity:z.number().int().min(1).max(10).optional(), duration:z.number().int().min(0).max(10080).optional(), durationSeconds:z.number().int().min(0).max(604800).optional()}),
   z.object({...common, kind:z.literal('journal')}),
   z.object({...common, kind:z.literal('cycle'), flow:z.enum(['Sin especificar','Manchado','Ligero','Moderado','Abundante']).optional()}),
   z.object({...common, kind:z.literal('sleep'), minutes:z.number().int().min(0).max(1440).optional()}),
@@ -30,7 +31,7 @@ export const prefsSchema = z.object({
 });
 export const dataSchema = z.object({
   version:z.literal(1), entries:z.array(entrySchema).max(20000), contacts:z.array(contactSchema).max(200),
-  plan:text, prefs:prefsSchema
+  plan:text, prefs:prefsSchema, activeCrisis:z.object({id:z.string().uuid(),startedAt:z.string().datetime(),date}).optional()
 }).superRefine((d, ctx) => {
   if(new Set(d.entries.map(e=>e.id)).size!==d.entries.length || new Set(d.contacts.map(c=>c.id)).size!==d.contacts.length)
     ctx.addIssue({code:'custom',message:'Identificadores duplicados'});
