@@ -1,0 +1,59 @@
+import { z } from 'zod';
+
+export const kinds = ['mood', 'crisis', 'journal', 'cycle', 'sleep', 'habit'] as const;
+export type Kind = typeof kinds[number];
+export const names: Record<Kind, string> = { mood:'Emociones', crisis:'Crisis', journal:'Diario', cycle:'Ciclo menstrual', sleep:'Descanso', habit:'Hábitos' };
+export const emojis: Record<Kind, string> = { mood:'♡', crisis:'✚', journal:'✎', cycle:'◉', sleep:'☾', habit:'✓' };
+const text = z.string().max(8000);
+const short = z.string().trim().min(1).max(120);
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => {
+  const parsed = new Date(v + 'T00:00:00Z');
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === v;
+}, 'Fecha inválida');
+const common = { id:z.string().uuid(), date, title:short, notes:text, createdAt:z.string().datetime() };
+export const entrySchema = z.discriminatedUnion('kind', [
+  z.object({...common, kind:z.literal('mood'), rating:z.number().int().min(1).max(5).optional()}),
+  z.object({...common, kind:z.literal('crisis'), intensity:z.number().int().min(1).max(10).optional(), duration:z.number().int().min(0).max(10080).optional()}),
+  z.object({...common, kind:z.literal('journal')}),
+  z.object({...common, kind:z.literal('cycle'), flow:z.enum(['Sin especificar','Manchado','Ligero','Moderado','Abundante']).optional()}),
+  z.object({...common, kind:z.literal('sleep'), minutes:z.number().int().min(0).max(1440).optional()}),
+  z.object({...common, kind:z.literal('habit'), completed:z.boolean()})
+]);
+export type Entry = z.infer<typeof entrySchema>;
+export const contactSchema = z.object({ id:z.string().uuid(), name:short, phone:z.string().trim().regex(/^\+?[0-9 ()-]{3,30}$/), relationship:z.string().max(120) });
+export type Contact = z.infer<typeof contactSchema>;
+export const prefsSchema = z.object({
+  modules:z.array(z.enum(kinds)).max(kinds.length).refine(x=>new Set(x).size===x.length),
+  lowStim:z.boolean(), theme:z.enum(['organic','night','happy','minimal']), palette:z.number().int().min(0).max(3),
+  companion:z.enum(['none','nox','momo','boo','musgo','luna','pipo']),
+  name:z.string().max(80), onboarded:z.boolean()
+});
+export const dataSchema = z.object({
+  version:z.literal(1), entries:z.array(entrySchema).max(20000), contacts:z.array(contactSchema).max(200),
+  plan:text, prefs:prefsSchema
+}).superRefine((d, ctx) => {
+  if(new Set(d.entries.map(e=>e.id)).size!==d.entries.length || new Set(d.contacts.map(c=>c.id)).size!==d.contacts.length)
+    ctx.addIssue({code:'custom',message:'Identificadores duplicados'});
+});
+export type Data = z.infer<typeof dataSchema>;
+export function emptyData(): Data {
+  return {version:1, entries:[],contacts:[],plan:'',prefs:{modules:['mood','crisis','journal'],lowStim:false,theme:'organic',palette:0,companion:'none',name:'',onboarded:false}};
+}
+export function localDate(now = new Date()): string {
+  return [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+}
+export function saveEntry(d:Data, entry:Entry):Data {
+  const value=entrySchema.parse(entry);
+  return dataSchema.parse({...d,entries:[...d.entries.filter(e=>e.id!==value.id),value]});
+}
+export function removeEntry(d:Data,id:string):Data {return dataSchema.parse({...d,entries:d.entries.filter(e=>e.id!==id)});}
+export function saveContact(d:Data,c:Contact):Data {
+  const value=contactSchema.parse(c);
+  return dataSchema.parse({...d,contacts:[...d.contacts.filter(e=>e.id!==value.id),value]});
+}
+export function removeContact(d:Data,id:string):Data {return dataSchema.parse({...d,contacts:d.contacts.filter(e=>e.id!==id)});}
+export function summarize(d:Data, start:string, end:string):Record<Kind,number> {
+  const counts:Record<Kind,number>={mood:0,crisis:0,journal:0,cycle:0,sleep:0,habit:0};
+  for(const entry of d.entries) if(entry.date>=start&&entry.date<=end) counts[entry.kind]++;
+  return counts;
+}
