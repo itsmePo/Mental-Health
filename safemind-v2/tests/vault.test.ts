@@ -40,3 +40,19 @@ describe('bóveda cifrada',()=>{
  });
  it('evita que dos escrituras simultáneas sobrescriban datos',async()=>{const db=openDB(),{envelope,session}=await createVault(emptyData(),pass);await db.replace(envelope);const results=await Promise.allSettled([commit(db,session,{...session.data,plan:'a'}),commit(db,session,{...session.data,plan:'b'})]);expect(results.filter(x=>x.status==='fulfilled')).toHaveLength(1);expect(results.filter(x=>x.status==='rejected')).toHaveLength(1);});
 });
+describe('rotación de frase',()=>{
+ it('reautentica y vuelve a cifrar de forma atómica; la copia anterior conserva su clave',async()=>{
+   const db=openDB(),data={...emptyData(),plan:'Plan privado',periods:[]};
+   const {envelope,session}=await createVault(data,pass);await db.replace(envelope);
+   const other='nueva frase para la bóveda';
+   const {changePassphrase}=await import('../src/vault');
+   await expect(changePassphrase(db,session,'incorrecta',other)).rejects.toThrow('incorrecta');expect(await db.read()).toEqual(envelope);
+   await expect(changePassphrase(db,session,pass,'corta')).rejects.toThrow();
+   await expect(changePassphrase(db,session,pass,pass)).rejects.toThrow();
+   const rotated=await changePassphrase(db,session,pass,other);
+   expect(rotated.revision).toBe(1);expect(rotated.salt).not.toBe(session.salt);expect(rotated.data).toEqual(data);expect((await unlock(await db.read(),other)).data).toEqual(data);
+   await expect(unlock(await db.read(),pass)).rejects.toThrow();expect((await unlock(envelope,pass)).data).toEqual(data);
+   await expect(commit(db,session,emptyData())).rejects.toThrow();
+   await expect(changePassphrase(db,session,pass,other)).rejects.toThrow();
+ });
+});

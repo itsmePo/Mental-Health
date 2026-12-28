@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {type Data,type Kind,type Entry,kinds,names,localDate} from './model';
 import {calendarDays,calendarNavigate,cancelCrisis,deleteModuleRecords,describe,elapsedSeconds,finishCrisis,parseLabels,selectEntries,startCrisis,type CalendarView} from './records';
+import {periodsOn} from './personalization';
 import {measurement,reportCsv,reportRows,type ReportOptions} from './reports';
 type Save=(next:Data)=>Promise<boolean>;
 const formatDate=(d:string)=>new Date(d+'T12:00:00').toLocaleDateString('es-ES',{dateStyle:'long'});
@@ -14,18 +15,19 @@ export function Calendar({data,openEntry}:{data:Data;openEntry:(entry:Entry)=>vo
  const days=calendarDays(anchor,view),visible=filter.filter(k=>data.prefs.modules.includes(k));
  const byDate=new Map<string,Entry[]>();
  if(days.length)for(const e of selectEntries(data,days[0]!,days[days.length-1]!,visible)){const group=byDate.get(e.date)??[];group.push(e);byDate.set(e.date,group);}
- const selectedEntries=byDate.get(selected)??[];
+ const selectedEntries=byDate.get(selected)??[];const selectedPeriods=visible.includes('cycle')?periodsOn(data,selected):[];
  const heading=view==='month'?new Date(anchor+'T12:00:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'}):view==='week'?formatDate(days[0]!)+' — '+formatDate(days[6]!):formatDate(anchor);
  function navigate(direction:-1|1){const next=calendarNavigate(anchor,view,direction);setAnchor(next);setSelected(next);}
  return <section><h1>Calendario</h1><div className="toolbar"><button aria-label="Periodo anterior" onClick={()=>navigate(-1)}>‹</button><button onClick={()=>{setAnchor(localDate());setSelected(localDate());}}>Hoy</button><button aria-label="Periodo siguiente" onClick={()=>navigate(1)}>›</button><label>Vista<select value={view} onChange={e=>{setView(e.target.value as CalendarView);setAnchor(selected)}}><option value="month">Mes</option><option value="week">Semana</option><option value="day">Día</option></select></label></div>
  <details><summary>Filtrar módulos</summary>{data.prefs.modules.map(k=><label key={k} className="check"><input type="checkbox" checked={filter.includes(k)} onChange={e=>setFilter(old=>e.target.checked?[...old,k]:old.filter(x=>x!==k))}/>{names[k]}</label>)}</details>
  <h2 className="period">{heading}</h2>
- {view!=='day'&&<div className="calendar-grid" aria-label="Calendario de registros">{['L','M','X','J','V','S','D'].map((day,i)=><span className="weekday" key={i}>{day}</span>)}{days.map(day=><button key={day} className={'calendar-day '+(view==='month'&&day.slice(0,7)!==anchor.slice(0,7)?'outside':'')} aria-pressed={day===selected} aria-label={formatDate(day)+': '+(byDate.get(day)?.length??0)+' registros'} onClick={()=>setSelected(day)}><strong>{Number(day.slice(-2))}</strong>{byDate.get(day)?.length?<small>{byDate.get(day)?.length} reg.</small>:null}</button>)}</div>}
- <h3>{formatDate(selected)}</h3>{!selectedEntries.length&&<p>Sin registros para esta selección.</p>}{selectedEntries.map(e=><article className="panel" key={e.id}><strong>{e.title}</strong><EntryDetails entry={e}/><button onClick={()=>openEntry(e)}>Ver o editar registro</button></article>)}</section>
+ {view!=='day'&&<div className="calendar-grid" aria-label="Calendario de registros">{['L','M','X','J','V','S','D'].map((day,i)=><span className="weekday" key={i}>{day}</span>)}{days.map(day=><button key={day} className={'calendar-day '+(view==='month'&&day.slice(0,7)!==anchor.slice(0,7)?'outside':'')} aria-pressed={day===selected} aria-describedby={'day-description-'+day} onClick={()=>setSelected(day)}><strong>{Number(day.slice(-2))}</strong>{byDate.get(day)?.length?<small>{byDate.get(day)?.length} reg.</small>:null}{visible.includes('cycle')&&periodsOn(data,day).length>0&&<small>Periodo</small>}<span hidden id={'day-description-'+day}>{formatDate(day)+': '+(byDate.get(day)?.length??0)+' registros'+(visible.includes('cycle')&&periodsOn(data,day).length?' · periodo registrado':'')}</span></button>)}</div>}
+ <h3>{formatDate(selected)}</h3>{selectedPeriods.map(period=><article className="panel" key={period.id}><strong>Periodo registrado</strong><small>{period.start} — {period.end??'Sin fecha final'}</small></article>)}{!selectedEntries.length&&!selectedPeriods.length&&<p>Sin registros para esta selección.</p>}{selectedEntries.map(e=><article className="panel" key={e.id}><strong>{e.title}</strong><EntryDetails entry={e}/><button onClick={()=>openEntry(e)}>Ver o editar registro</button></article>)}</section>
 }
 export function CrisisTimer({data,save,busy}:{data:Data;save:Save;busy:boolean}){
  const [now,setNow]=useState(()=>new Date()),[show,setShow]=useState(false),[error,setError]=useState('');
  const active=data.activeCrisis;
+ useEffect(()=>{if(data.prefs.lowStim)setShow(false);},[data.prefs.lowStim]);
  useEffect(()=>{if(!active)return;setNow(new Date());const id=window.setInterval(()=>setNow(new Date()),1000);return()=>window.clearInterval(id);},[active?.startedAt]);
  const seconds=active?elapsedSeconds(active.startedAt,now):0;
  const display=[Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
@@ -68,7 +70,7 @@ export function Reports({data,busy}:{data:Data;busy:boolean}){
 }
 export function DeleteData({data,save,busy,erase}:{data:Data;save:Save;busy:boolean;erase:()=>Promise<boolean>}){
  const [kind,setKind]=useState<Kind>('mood'),[confirmation,setConfirmation]=useState('');
- const count=data.entries.filter(e=>e.kind===kind).length;
- return <section className="panel"><h2>Eliminar datos</h2><p>Ocultar módulos no elimina sus registros. El borrado no puede deshacerse; conserva una copia cifrada si lo necesitas.</p><label>Módulo que deseas vaciar<select value={kind} onChange={e=>setKind(e.target.value as Kind)}>{kinds.map(k=><option key={k} value={k}>{names[k]}</option>)}</select></label><button disabled={busy||(!count&&!(kind==='crisis'&&data.activeCrisis))} onClick={()=>{if(confirm('¿Eliminar todos los registros de '+names[kind]+(kind==='crisis'?' y cancelar su cronómetro activo':'')+'?'))void save(deleteModuleRecords(data,kind));}}>Eliminar {count} registros del módulo</button>
+ const count=data.entries.filter(e=>e.kind===kind).length+(kind==='cycle'?(data.periods?.length??0):0);
+ return <section className="panel"><h2>Eliminar datos</h2><p>Ocultar módulos no elimina sus registros. El borrado no puede deshacerse; conserva una copia cifrada si lo necesitas.</p><label>Módulo que deseas vaciar<select value={kind} onChange={e=>setKind(e.target.value as Kind)}>{kinds.map(k=><option key={k} value={k}>{names[k]}</option>)}</select></label><button disabled={busy||(!count&&!(kind==='crisis'&&data.activeCrisis))} onClick={()=>{if(confirm('¿Eliminar todos los registros de '+names[kind]+(kind==='crisis'?' y cancelar su cronómetro activo':kind==='cycle'?' incluidos los periodos':'')+'?'))void save(deleteModuleRecords(data,kind));}}>Eliminar {count} registros del módulo</button>
  <details><summary>Eliminar todo el espacio local</summary><p>Esto elimina registros, contactos, ajustes, plan y frase de acceso del dispositivo actual. No elimina las copias externas.</p><label>Escribe ELIMINAR para confirmar<input value={confirmation} onChange={e=>setConfirmation(e.target.value)}/></label><button disabled={busy||confirmation!=='ELIMINAR'} onClick={()=>{if(confirm('¿Eliminar definitivamente el espacio local completo?'))void erase();}}>Eliminar todos mis datos</button></details></section>
 }

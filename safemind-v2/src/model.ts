@@ -23,18 +23,32 @@ export const entrySchema = z.discriminatedUnion('kind', [
 export type Entry = z.infer<typeof entrySchema>;
 export const contactSchema = z.object({ id:z.string().uuid(), name:short, phone:z.string().trim().regex(/^\+?[0-9 ()-]{3,30}$/), relationship:z.string().max(120) });
 export type Contact = z.infer<typeof contactSchema>;
+export const shortcutKinds=['calm','mood','crisis','journal','cycle','sleep','habit','calendar'] as const;
+export type Shortcut=typeof shortcutKinds[number];
+export const periodSchema=z.object({id:z.string().uuid(),start:date,end:date.optional(),notes:text}).refine(p=>!p.end||p.end>=p.start,'La fecha final no puede ser anterior a la inicial');
+export type Period=z.infer<typeof periodSchema>;
 export const prefsSchema = z.object({
   modules:z.array(z.enum(kinds)).max(kinds.length).refine(x=>new Set(x).size===x.length),
   lowStim:z.boolean(), theme:z.enum(['organic','night','happy','minimal']), palette:z.number().int().min(0).max(3),
   companion:z.enum(['none','nox','momo','boo','musgo','luna','pipo']),
-  name:z.string().max(80), onboarded:z.boolean()
+  name:z.string().max(80), onboarded:z.boolean(),
+  favorites:z.array(z.enum(kinds)).max(kinds.length).refine(x=>new Set(x).size===x.length).optional(),
+  shortcuts:z.array(z.enum(shortcutKinds)).max(shortcutKinds.length).refine(x=>new Set(x).size===x.length).optional(),
+  homeLayout:z.enum(['tiles','list','favorites']).optional(),
+  calm:z.object({tools:z.array(z.enum(['breathing','grounding','quiet'])).max(3).refine(x=>new Set(x).size===x.length),message:z.string().max(500),timing:z.boolean()}).optional()
 });
 export const dataSchema = z.object({
   version:z.literal(1), entries:z.array(entrySchema).max(20000), contacts:z.array(contactSchema).max(200),
-  plan:text, prefs:prefsSchema, activeCrisis:z.object({id:z.string().uuid(),startedAt:z.string().datetime(),date}).optional()
+  plan:text, prefs:prefsSchema, periods:z.array(periodSchema).max(2000).optional(), activeCrisis:z.object({id:z.string().uuid(),startedAt:z.string().datetime(),date}).optional()
 }).superRefine((d, ctx) => {
   if(new Set(d.entries.map(e=>e.id)).size!==d.entries.length || new Set(d.contacts.map(c=>c.id)).size!==d.contacts.length)
     ctx.addIssue({code:'custom',message:'Identificadores duplicados'});
+  const periods=[...(d.periods??[])].sort((a,b)=>a.start.localeCompare(b.start));
+  if(new Set(periods.map(p=>p.id)).size!==periods.length)ctx.addIssue({code:'custom',message:'Periodos duplicados'});
+  for(let i=1;i<periods.length;i++){
+    const prev=periods[i-1]!,current=periods[i]!;
+    if(!prev.end||prev.end>=current.start)ctx.addIssue({code:'custom',message:'Los periodos no pueden solaparse'});
+  }
 });
 export type Data = z.infer<typeof dataSchema>;
 export function emptyData(): Data {

@@ -49,7 +49,7 @@ export function finishCrisis(data:Data,fields:{title:string;notes:string;intensi
 }
 export function cancelCrisis(data:Data):Data {const {activeCrisis:_,...rest}=data;return dataSchema.parse(rest);}
 export function deleteModuleRecords(data:Data,module:Kind):Data {
-  const cleaned={...data,entries:data.entries.filter(e=>e.kind!==module)};
+  const cleaned={...data,entries:data.entries.filter(e=>e.kind!==module),...(module==='cycle'?{periods:[]}: {})};
   return module==='crisis'?cancelCrisis(cleaned):dataSchema.parse(cleaned);
 }
 const mean=(numbers:number[])=>numbers.length?numbers.reduce((a,b)=>a+b,0)/numbers.length:null;

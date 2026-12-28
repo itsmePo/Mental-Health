@@ -70,3 +70,18 @@ export async function commit(db:VaultDB,session:Session,data:Data):Promise<Sessi
   await db.replace(next,previous);
   return {...session,revision,stamp:next.ciphertext,data:dataSchema.parse(data)};
 }
+
+// Reautenticación y reemplazo atómico: la bóveda anterior sigue intacta si algo falla.
+export async function changePassphrase(db:VaultDB,session:Session,current:string,next:string):Promise<Session>{
+ if(next.length<12)throw Error('Usa una frase de acceso de al menos 12 caracteres.');
+ if(next===current)throw Error('Elige una frase distinta a la actual.');
+ const previous=await db.read();
+ if(!previous||previous.revision!==session.revision||previous.salt!==session.salt||previous.ciphertext!==session.stamp)throw Error('Datos modificados en otro lugar. Vuelve a abrir el espacio.');
+ let verified:Session;
+ try{verified=await unlock(previous,current);}catch{throw Error('La frase de acceso actual es incorrecta.');}
+ const created=await createVault(verified.data,next);
+ const salt=created.session.salt,key=created.session.key,revision=previous.revision+1;
+ const envelope=await seal(verified.data,key,salt,revision);
+ await db.replace(envelope,previous);
+ return {key,salt,revision,stamp:envelope.ciphertext,data:verified.data};
+}
