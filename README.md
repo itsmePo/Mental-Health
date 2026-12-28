@@ -1,115 +1,52 @@
-# SafeMind
+# SafeMind 2.0
 
-------
+> 🚧 **Estamos reconstruyendo el proyecto desde sus cimientos.**  
+> SafeMind es el nombre provisional de esta nueva etapa.
 
-## 🧠 Introducción
+## 💜 Un nuevo espacio, a tu ritmo
 
-**SafeMind** es una aplicación diseñada para realizar un **seguimiento personal de crisis y sucesos derivados de problemas de salud mental**.
+SafeMind nació como mi primer gran proyecto de JavaScript y React: una aplicación para registrar crisis de salud mental y tener a mano los contactos de emergencia.
 
-Además, permite un acceso rápido a **contactos de emergencia** en situaciones críticas.
+Ahora estamos preparando una versión 2.0 completamente nueva. Queremos convertir aquella idea en un espacio personal de bienestar emocional, accesible, flexible y adaptable a las necesidades de cada persona.
 
-## 📌 Descripción Funcional
+La filosofía es sencilla: **la aplicación se adapta a ti, no al revés**.
 
-### 🔍 Casos de Uso
+## ✨ ¿Qué estamos preparando?
 
-- **👤 Gestión de usuarios**
-  - 📝 Registro e inicio de sesión
-  - 🚪 Logout
-    - 🔜 Por añadir en versión 2.0:
-      - ❌ Eliminación del usuario
-      - 🔄 Modificación de datos
-      - 🏥 Conexión con perfiles de personal médico
-      - 👀 Seguimiento por personas autorizadas
-- **📞 Contactos de emergencia**
-  - ➕ Creación y visualización de contactos
-  - ❌ Eliminación de contactos
-    - 🔜Por añadir en versión 2.0:
-      - ✏️ Modificación de datos
-      - 🔑 Acceso de personas autorizadas
-      - 🚨 Botón de emergencia para 112 y 024
-      - 🎥 Videollamada a servicios de emergencia
-- **📅 Eventos en el calendario**
-  - 🆕 Creación y visualización de eventos
-  - 📆 Navegación por calendario
-    -  🔜Por añadir en versión 2.0:
-      - ✏️ Modificación y eliminación de eventos
-      - 🔗 Vinculación con Google Calendar
-      - 🔑 Acceso a eventos por personas autorizadas
+- 🧠 Seguimiento emocional y registro de crisis.
+- 📖 Diario personal y herramientas de calma.
+- 📅 Calendario, historial y estadísticas descriptivas.
+- 🌙 Seguimiento menstrual, del descanso y de hábitos, mediante módulos opcionales.
+- 🤝 Contactos de confianza y un plan personal de apoyo.
+- 🐾 Una colección de companions originales, con personalidad y accesos directos personalizables.
+- 🎨 Cuatro temas visuales con diferentes paletas predefinidas.
+- 🫧 Un modo de baja estimulación, accesible desde cualquier pantalla.
+- 🔒 Almacenamiento local, cifrado y copias de seguridad.
+- 📱 Instalación como aplicación web progresiva (PWA).
 
-## 🎨 UI/UX Design
+Todo está pensado para poder activarse, ocultarse o adaptarse según las preferencias y necesidades de cada persona. Sin presión, sin juicios y sin convertir el autocuidado en otra obligación.
 
-<iframe width="768" height="432" src="https://miro.com/app/live-embed/uXjVIbQrS7U=/?moveToViewport=1468,-5460,15216,14581&embedId=115020920882" frameborder="0" scrolling="no" allow="fullscreen; clipboard-read; clipboard-write" allowfullscreen></iframe>
+## 🌱 Nuestros principios
 
-## ⚙️ Descripción Técnica
+- **Offline primero:** la aplicación deberá funcionar sin conexión después de su instalación inicial.
+- **Privacidad desde el diseño:** sin cuentas obligatorias, telemetría ni publicidad.
+- **Accesibilidad e inclusividad:** configuración sencilla, opcional y sin asumir la identidad o las necesidades de nadie.
+- **Modularidad:** cada persona decide qué herramientas quiere utilizar.
+- **Acceso permanente a apoyo:** con o sin companion, sin tener que navegar por varios menús.
 
-### 🛠️ Tecnologías & Librerías
+SafeMind es una herramienta de acompañamiento personal; no pretende diagnosticar ni sustituir a profesionales o servicios de emergencia.
 
-- **Frontend:** React, TailwindCSS, DaisyUI, Vite
-- **Backend:** Node.js, Express
-- **Base de datos:** MongoDB con Mongoose
-- **Infraestructura:** Docker
-- **Testing:** Mocha + Chai
-- **Seguridad:** bcrypt para hashing de contraseñas
+## 🚀 Estado del proyecto
 
-### 🗄️ Modelos de Datos
+**La versión 2.0 está en desarrollo.** Las características anteriores son objetivos de la nueva versión, no funcionalidades que ya estén publicadas.
 
-#### 👤 User Model
+La primera etapa se centrará en el núcleo de la aplicación, la integridad de los datos, el funcionamiento offline y las pruebas. Después llegará el rediseño completo.
 
-- ✉️ Email (String)
-- 👤 Username (String)
-- 🔒 Password (String, hasheado con bcrypt)
-- 📅 Events (ObjectID - Mongoose)
-- 📞 Contacts (ObjectID - Mongoose)
+El objetivo inicial es ofrecer una PWA gratuita, autónoma e instalable desde GitHub Pages. Cualquier versión con servicios en la nube se estudiará más adelante y será opcional.
 
-#### 📞 Emergency Contacts Model
+El código de la primera versión se conserva como legado del proyecto y como recuerdo de dónde empezó todo.
 
-- 🏷️ ContactName (String)
-- 📱 Phone (String)
-- 🤝 Relationship (String)
-- 👤 User (ObjectID - Mongoose)
-
-#### 📅 Events Model
-
-- 🏷️ EventName (String)
-- 📆 StartDateTime (Date)
-- ⏳ Duration (Number)
-- 🎨 Color (String - HEX)
-- 🏷️ Category (String)
-- 👤 User (ObjectID - Mongoose)
-
-### ✅ Test Coverage
-
-![Test Coverage](file:///D:/%5Cworkspace%5CTestCoverage.png)
-
-## 🚀 Epics & Stories
-
-### 🌟 **Epic: Registro y Seguimiento de Crisis**
-
-#### 📌 Historia de Usuario 1: Registro de eventos de crisis
-
-- 💭 Como usuario, quiero registrar crisis en el calendario para poder hacer un seguimiento de mis episodios de ansiedad y ver patrones en el tiempo.
-
-##### 🔗 Casos de Uso Relacionados
-
-- 🆕 Creación de eventos
-- 📆 Visualización de eventos en el calendario
-
-#### 📌 Historia de Usuario 2: Contactos de emergencia
-
-- 📞 Como usuario, quiero agregar contactos de emergencia para que alguien pueda ayudarme en situaciones de crisis.
-
-##### 🔗 Casos de Uso Relacionados
-
-- ➕ Creación y eliminación de contactos
-- 🚨 Acceso rápido a contactos
-
-## 🌍 Proyecto
-
-🔜 **Pronto disponible en despliegue!**
-
-### Agradecimientos
-
-## 💙 Agradecimientos
+## 💙 Agradecimientos — versión original (1.0)
 
 Quiero expresar mi más sincero agradecimiento a todas las personas que han hecho posible este proyecto:
 
