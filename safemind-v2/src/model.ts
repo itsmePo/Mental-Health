@@ -21,7 +21,7 @@ export const entrySchema = z.discriminatedUnion('kind', [
   z.object({...common, kind:z.literal('habit'), completed:z.boolean()})
 ]);
 export type Entry = z.infer<typeof entrySchema>;
-export const contactSchema = z.object({ id:z.string().uuid(), name:short, phone:z.string().trim().regex(/^\+?[0-9 ()-]{3,30}$/), relationship:z.string().max(120) });
+export const contactSchema = z.object({ id:z.string().uuid(), name:short, phone:z.string().trim().regex(/^\+?[0-9 ()-]{3,30}$/), relationship:z.string().max(120), preferred:z.boolean().optional(), message:z.string().max(500).optional() });
 export type Contact = z.infer<typeof contactSchema>;
 export const shortcutKinds=['calm','mood','crisis','journal','cycle','sleep','habit','calendar'] as const;
 export type Shortcut=typeof shortcutKinds[number];
@@ -37,9 +37,11 @@ export const prefsSchema = z.object({
   homeLayout:z.enum(['tiles','list','favorites']).optional(),
   calm:z.object({tools:z.array(z.enum(['breathing','grounding','quiet'])).max(3).refine(x=>new Set(x).size===x.length),message:z.string().max(500),timing:z.boolean()}).optional()
 });
+export const supportPlanSchema=z.object({signs:text, coping:text, places:text, reachOut:text, urgent:text});
+export const reminderSchema=z.object({enabled:z.boolean(),time:z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),dismissedOn:date.optional()});
 export const dataSchema = z.object({
   version:z.literal(1), entries:z.array(entrySchema).max(20000), contacts:z.array(contactSchema).max(200),
-  plan:text, prefs:prefsSchema, periods:z.array(periodSchema).max(2000).optional(), activeCrisis:z.object({id:z.string().uuid(),startedAt:z.string().datetime(),date}).optional()
+  plan:text, supportPlan:supportPlanSchema.optional(), reminder:reminderSchema.optional(), prefs:prefsSchema, periods:z.array(periodSchema).max(2000).optional(), activeCrisis:z.object({id:z.string().uuid(),startedAt:z.string().datetime(),date}).optional()
 }).superRefine((d, ctx) => {
   if(new Set(d.entries.map(e=>e.id)).size!==d.entries.length || new Set(d.contacts.map(c=>c.id)).size!==d.contacts.length)
     ctx.addIssue({code:'custom',message:'Identificadores duplicados'});

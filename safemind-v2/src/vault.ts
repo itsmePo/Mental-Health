@@ -44,21 +44,35 @@ export async function unlock(input:unknown,password:string):Promise<Session>{
 }
 type Row={id:'vault'; envelope:Envelope};
 export class VaultDB extends Dexie {
-  vault!:Table<Row,'vault'>;
-  constructor(name='safemind-v2-vault'){super(name);this.version(1).stores({vault:'id'});}
+  vault!:Table<Row,'vault'>; mirror!:Table<Row,'vault'>;
+  constructor(name='safemind-v2-vault'){super(name);this.version(1).stores({vault:'id'});this.version(2).stores({vault:'id',mirror:'id'}).upgrade(async tx=>{const row=await tx.table('vault').get('vault');if(row)await tx.table('mirror').put(row);});}
   async read():Promise<Envelope|undefined>{return (await this.vault.get('vault'))?.envelope;}
-  async replace(envelope:Envelope,expected?:Envelope):Promise<void>{
+  async readMirror():Promise<Envelope|undefined>{return (await this.mirror.get('vault'))?.envelope;}
+  async hasMirror():Promise<boolean>{return !!(await this.readMirror());}
+  async recover(password:string):Promise<Session>{
+    const primary=await this.read(),backup=(await this.mirror.get('vault'))?.envelope;
+    if(!backup)throw Error('No hay copia local de recuperación.');
+    const session=await unlock(backup,password);
+    // Never roll back an authenticated primary, even if the mirror is older.
+    if(primary){let valid=false;try{await unlock(primary,password);valid=true;}catch{/* damaged or different phrase */}if(valid)throw Error('El espacio principal es válido. Ábrelo normalmente.');}
+    if(primary && (primary.revision!==backup.revision||primary.salt!==backup.salt))throw Error('La copia local no coincide con la revisión actual. Usa una copia externa.');
+    await this.transaction('rw',this.vault,this.mirror,async()=>{if(JSON.stringify(await this.read())!==JSON.stringify(primary)||JSON.stringify((await this.mirror.get('vault'))?.envelope)!==JSON.stringify(backup))throw Error('Los datos han cambiado en otra pestaña.');await this.vault.put({id:'vault',envelope:backup});});
+    return session;
+  }
+  async replace(envelope:Envelope,expected?:Envelope,recoveryMirror?:Envelope):Promise<void>{
     const value=parseEnvelope(envelope);
-    await this.transaction('rw',this.vault,async()=>{
+    await this.transaction('rw',this.vault,this.mirror,async()=>{
       const current=await this.read();
+      if(!current&&!expected&&await this.hasMirror()&&!recoveryMirror)throw Error('Existe una copia local. Recupera el espacio antes de crear otro.');
+      if(recoveryMirror&&JSON.stringify((await this.mirror.get('vault'))?.envelope)!==JSON.stringify(recoveryMirror))throw Error('Los datos han cambiado en otra pestaña.');
       if(JSON.stringify(current)!==JSON.stringify(expected))throw Error('Los datos han cambiado en otra pestaña. Bloquea y vuelve a entrar.');
-      await this.vault.put({id:'vault',envelope:value});
+      await this.vault.put({id:'vault',envelope:value});await this.mirror.put({id:'vault',envelope:value});
     });
   }
   async remove(expected:Envelope):Promise<void>{
-    await this.transaction('rw',this.vault,async()=>{
+    await this.transaction('rw',this.vault,this.mirror,async()=>{
       if(JSON.stringify(await this.read())!==JSON.stringify(expected))throw Error('Los datos han cambiado. Vuelve a abrir el espacio.');
-      await this.vault.delete('vault');
+      await this.vault.delete('vault');await this.mirror.delete('vault');
     });
   }
 }

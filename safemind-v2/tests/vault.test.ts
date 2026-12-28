@@ -56,3 +56,27 @@ describe('rotación de frase',()=>{
    await expect(changePassphrase(db,session,pass,other)).rejects.toThrow();
  });
 });
+describe('recuperación redundante',()=>{
+ it('migra una base anterior sin modificar el sobre y repara corrupción autenticada',async()=>{
+   const db=openDB(),name=db.name;db.close();
+   const Dexie=(await import('dexie')).default;
+   const old=new Dexie(name);old.version(1).stores({vault:'id'});
+   const {envelope}=await createVault({...emptyData(),plan:'original'},pass);
+   await old.table('vault').put({id:'vault',envelope});old.close();await db.open();
+   expect(await db.readMirror()).toEqual(envelope);
+   await expect(db.recover(pass)).rejects.toThrow('válido');
+   const damaged={...envelope,ciphertext:envelope.ciphertext.replace(/^./,envelope.ciphertext[0]==='A'?'B':'A')};
+   await db.vault.put({id:'vault',envelope:damaged});
+   await expect(db.recover('incorrecta')).rejects.toThrow();expect(await db.read()).toEqual(damaged);
+   expect((await db.recover(pass)).data.plan).toBe('original');expect(await db.read()).toEqual(envelope);
+   await db.vault.delete('vault');await expect(db.replace(envelope)).rejects.toThrow('copia local');
+   expect((await db.recover(pass)).data.plan).toBe('original');
+   await db.vault.put({id:'vault',envelope:{...damaged,revision:99}});await expect(db.recover(pass)).rejects.toThrow('revisión');
+   await db.vault.put({id:'vault',envelope});await db.remove(envelope);expect(await db.hasMirror()).toBe(false);await expect(db.recover(pass)).rejects.toThrow('No hay copia');
+ });
+ it('la copia refleja borrados y cambios de frase; no conserva snapshots antiguos',async()=>{
+   const db=openDB(),{envelope,session}=await createVault({...emptyData(),plan:'borrar'},pass);await db.replace(envelope);
+   const next=await commit(db,session,emptyData());expect(await db.readMirror()).toEqual(await db.read());expect((await unlock(await db.readMirror(),pass)).data.plan).toBe('');
+   const {changePassphrase}=await import('../src/vault');await changePassphrase(db,next,pass,'otra frase larga y segura');await expect(unlock(await db.readMirror(),pass)).rejects.toThrow();
+ });
+});
